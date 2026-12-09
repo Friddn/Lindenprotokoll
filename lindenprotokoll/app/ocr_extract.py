@@ -41,6 +41,10 @@ def parse_ocr_fields(text):
     result = {"date": None, "electricity_kwh": None, "thermal_kwh": None}
     if not text:
         return result
+    # Tesseract PSM 11 often inserts blank lines between every detected text
+    # block. Collapse those separators so a value immediately adjacent to its
+    # metric label remains within the same local OCR region.
+    text = re.sub(r"\n[ \t]*\n+", "\n", text).strip()
     date_patterns = [
         r"\b(\d{1,2})[.\-/ ]+(\d{1,2})[.\-/ ]+(20\d{2})\b",
         r"\b(\d{1,2})\.?\s+([A-Za-zÄÖÜäöü]+)\s+(20\d{2})\b",

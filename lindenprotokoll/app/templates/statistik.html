@@ -55,6 +55,9 @@ table.data-table td:first-child{text-align:left;}
       </div>
       <div><label>Zeitraum</label>
         <select name="period" onchange="saveState()">
+          <option value="3">Letzte 3 Tage</option>
+          <option value="7">Letzte 7 Tage</option>
+          <option value="14">Letzte 14 Tage</option>
           <option value="30"  {% if selected_period==30  %}selected{% endif %}>30 Tage</option>
           <option value="90"  {% if selected_period==90  %}selected{% endif %}>90 Tage</option>
           <option value="180" {% if selected_period==180 %}selected{% endif %}>6 Monate</option>
@@ -150,6 +153,7 @@ table.data-table td:first-child{text-align:left;}
     <div class="filter-row" id="strom-filters">
       <div><label>Zeitraum</label>
         <select id="elec-period" onchange="applyElecFilter();saveState()">
+          <option value="3">Letzte 3 Tage</option><option value="7">Letzte 7 Tage</option><option value="14">Letzte 14 Tage</option>
           <option value="90">90 Tage</option><option value="180">6 Monate</option>
           <option value="365">1 Jahr</option><option value="730">2 Jahre</option><option value="0" selected>Alle</option><option value="custom">Eigener…</option>
         </select>
@@ -203,6 +207,7 @@ table.data-table td:first-child{text-align:left;}
     <div class="filter-row" id="water-filters">
       <div><label>Zeitraum</label>
         <select id="water-period" onchange="applyWaterFilter();saveState()">
+          <option value="3">Letzte 3 Tage</option><option value="7">Letzte 7 Tage</option><option value="14">Letzte 14 Tage</option>
           <option value="90">90 Tage</option><option value="180">6 Monate</option>
           <option value="365">1 Jahr</option><option value="730">2 Jahre</option><option value="0" selected>Alle</option><option value="custom">Eigener…</option>
         </select>
@@ -230,6 +235,7 @@ table.data-table td:first-child{text-align:left;}
     <div class="filter-row" id="fuel-filters">
       <div><label>Zeitraum</label>
         <select id="fuel-period" onchange="applyFuelFilter();saveState()">
+          <option value="3">Letzte 3 Tage</option><option value="7">Letzte 7 Tage</option><option value="14">Letzte 14 Tage</option>
           <option value="180">6 Monate</option><option value="365">1 Jahr</option>
           <option value="730">2 Jahre</option><option value="0" selected>Alle</option><option value="custom">Eigener…</option>
         </select>
@@ -314,7 +320,8 @@ function filterByPeriodAndCustom(data, dateKey, period, fromVal, toVal) {
     if(fromVal) result = result.filter(r=>r[dateKey]>=fromVal);
     if(toVal)   result = result.filter(r=>r[dateKey]<=toVal);
   } else if(period && period!=='0') {
-    const cutoff = daysAgo(parseInt(period));
+    const n = parseInt(period, 10);
+    const cutoff = daysAgo(n <= 14 ? n - 1 : n);
     result = result.filter(r=>r[dateKey]>=cutoff);
   }
   return result;
@@ -438,7 +445,7 @@ function getElecDateRange(){
   const today=new Date();
   const isoToday=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
   if(period==='custom') return {from:from||(ALL_ELEC[0]?.date||isoToday),to:to||isoToday};
-  if(period&&period!=='0') return {from:daysAgo(parseInt(period,10)),to:isoToday};
+  if(period&&period!=='0') { const n=parseInt(period,10); return {from:daysAgo(n<=14?n-1:n),to:isoToday}; }
   return {from:ALL_ELEC[0]?.date||isoToday,to:ALL_ELEC[ALL_ELEC.length-1]?.date||isoToday};
 }
 function applyElecFilter(){
@@ -671,10 +678,12 @@ function renderWater(){
   const sumM=valid.reduce((a,r)=>a+r.delta,0);
   const totalDays=valid.reduce((a,r)=>a+(r.days||0),0);
   const avgD=totalDays>0?(sumM/totalDays).toLocaleString('de-DE',{minimumFractionDigits:3,maximumFractionDigits:3}):'—';
+  // Water statistics are based on water-meter intervals. Do not reference
+  // Strom-spezifische Hilfsvariablen sind hier nicht im Gültigkeitsbereich.
   document.getElementById('water-kpi').innerHTML=
     `<div class="kpi blue"><div class="val">${sumM.toLocaleString('de-DE')} m³</div><div class="lbl">Verbrauch gesamt</div></div>`+
     `<div class="kpi blue"><div class="val">${avgD} m³</div><div class="lbl">Ø/Tag</div></div>`+
-    `<div class="kpi"><div class="val">${rangeDays}</div><div class="lbl">Kalendertage im Zeitraum</div></div>`+`<div class="kpi"><div class="val">${knownC.length}/${rangeDays}</div><div class="lbl">Tage mit Verbrauchs-Abdeckung</div></div>`;
+    `<div class="kpi"><div class="val">${totalDays}</div><div class="lbl">Tage mit gültiger Verbrauchs-Abdeckung</div></div>`;
   const avgRows=data.filter(r=>r.avgPerDay!=null&&r.delta>=0);
   makeTimeChart('chartWaterAvg',[
     {label:'Ø m³/Tag',data:avgRows.map(r=>({x:r.date,y:r.avgPerDay})),_rows:avgRows,borderColor:'#3b82f6',backgroundColor:'#bfdbfe55',tension:0.4,fill:true,pointRadius:5,type:'line'}

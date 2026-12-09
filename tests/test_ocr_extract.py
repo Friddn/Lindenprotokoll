@@ -62,3 +62,20 @@ def test_missing_electricity_label_does_not_borrow_thermal_value():
     got = parse_ocr_fields('03.09.2026\n97,35 kWh\nThermische Energie')
     assert got['electricity_kwh'] is None
     assert got['thermal_kwh'] == 97.35
+
+
+def test_tesseract_psm11_blank_lines_do_not_swap_metric_values():
+    # Real OCR layout from the 08.12.2026 heat-pump app screenshot.
+    text = """8. Dezember 2026
+
+17,6 kWh
+
+| Stromverbrauch
+
+83,5 kwh
+
+| Thermische Energie
+"""
+    assert parse_ocr_fields(text) == {
+        'date': '2026-12-08', 'electricity_kwh': 17.6, 'thermal_kwh': 83.5
+    }

@@ -379,8 +379,8 @@ function makeTimeChart(canvasId, datasets, yLabel, tooltipSuffix='') {
     options:{
       interaction:{mode:'index',intersect:false},
       scales:{
-        x:{type:'time',time:{tooltipFormat:'yyyy-MM-dd',displayFormats:{day:'dd.MM',month:'MMM yy',year:'yyyy'}},
-           ticks:{maxTicksLimit:14,maxRotation:40}},
+        x:{type:'time',time:{unit:'day',tooltipFormat:'yyyy-MM-dd',displayFormats:{day:'dd.MM.yyyy',month:'MMM yy',year:'yyyy'}},
+           ticks:{source:'auto',maxTicksLimit:14,maxRotation:40}},
         y:{type:(document.getElementById(canvasId+'-log')?.checked?'logarithmic':'linear'),beginAtZero:true,title:{display:true,text:yLabel},ticks:{precision:3,callback:v=>Number(v).toLocaleString('de-DE')}}
       },
       plugins:{legend:{display:datasets.length>1},
@@ -650,10 +650,16 @@ function renderHpStats(){
   const hpSeries=dates.map(d=>hpByDate.get(d)?.value??0);
   const totalSeries=dates.map(d=>meterDaily.get(d)?.consumption??null);
   const inconsistentDays=dates.filter((d,i)=>totalSeries[i]!=null&&hpSeries[i]>totalSeries[i]+0.001);
-  const withoutSeries=dates.map((d,i)=>totalSeries[i]!=null?Math.max(0,totalSeries[i]-hpSeries[i]):null);
+  // Do not fabricate a zero remainder when the heat pump exceeds the
+  // interpolated household total. Leave a gap and expose the inconsistency.
+  const withoutSeries=dates.map((d,i)=>
+    totalSeries[i]!=null&&hpSeries[i]<=totalSeries[i]+0.001
+      ? Math.max(0,totalSeries[i]-hpSeries[i])
+      : null
+  );
   const kpi=document.getElementById('hp-stats-kpi');
   if(kpi) kpi.innerHTML=
-    (inconsistentDays.length?`<div class="kpi red"><div class="val">⚠ ${inconsistentDays.length}</div><div class="lbl">Tage: WP größer als Gesamtverbrauch – Differenz auf 0 begrenzt</div></div>`:'')+
+    (inconsistentDays.length?`<div class="kpi red"><div class="val">⚠ ${inconsistentDays.length}</div><div class="lbl">Tage: WP größer als Gesamtverbrauch – Restverbrauch nicht berechenbar</div></div>`:'')+
     `<div class="kpi orange"><div class="val">${fmt(hpTotal)} kWh</div><div class="lbl">Wärmepumpe im Zeitraum · ${hpDays} Mess- und ${interpolatedDays} interpolierte Tage</div></div>`+
     `<div class="kpi orange"><div class="val">${hpValues.length?fmt(hpTotal/hpValues.length):'—'} kWh</div><div class="lbl">Wärmepumpe Ø je Kalendertag</div></div>`+
     `<div class="kpi red"><div class="val">${fmt(householdTotal)} kWh</div><div class="lbl">Gesamtverbrauch · ${householdDays} interpolierte Zählertage</div></div>`+

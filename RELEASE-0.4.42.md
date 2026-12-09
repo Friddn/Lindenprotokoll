@@ -1,11 +1,12 @@
 # Lindenprotokoll 0.4.42
 
-## Statistik-Zeiträume
-- Alle Statistik-Zeiträume schließen den aktuellen Kalendertag aus.
-- Die Regel gilt für „Alle“, benutzerdefinierte Zeiträume und die Presets 3/7/14 Tage.
-- Die Presets umfassen die letzten 3, 7 bzw. 14 vollständig abgeschlossenen Kalendertage.
+## Statistik-Diagramme und Wärmepumpenvergleich
+- Datumsbasierte Diagramme erzwingen Tages-Ticks; keine irreführende Stundenachse (12AM, 4AM usw.) mehr.
+- Die X-Achse verwendet vollständige Tagesbeschriftungen.
+- Wenn der Wärmepumpenverbrauch den interpolierten Gesamtverbrauch übersteigt, wird „Ohne Wärmepumpe“ als Datenlücke dargestellt statt fälschlich auf 0 begrenzt.
 
 ## Enthaltene Änderungen
-- Wasser-Statistik-Fix aus 0.4.40.
-- Intervall-Presets aus 0.4.41b.
-- OCR-Fix für die Zuordnung von Stromverbrauch und thermischer Energie aus 0.4.41b.
+- Alle Statistik-Zeiträume schließen den aktuellen Kalendertag aus.
+- Presets für 3, 7 und 14 vollständige Tage.
+- Wasser-Statistik-Fix.
+- OCR-Fix für Stromverbrauch und thermische Energie.

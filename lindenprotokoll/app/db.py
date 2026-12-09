@@ -608,9 +608,11 @@ def get_stats_data(person_id=None, period_days=90):
             where_person = "AND e.person_id = ?"
             params_base = [person_id]
 
-        date_filter = ""
+        # Statistics only use complete calendar days. Exclude today even for
+        # the "Alle" period; a partial current day would distort comparisons.
+        date_filter = "AND e.date < date('now', 'localtime')"
         if period_days:
-            date_filter = f"AND e.date >= date('now', '-{int(period_days)} day', 'localtime')"
+            date_filter += f" AND e.date >= date('now', '-{int(period_days)} day', 'localtime')"
 
         # --- Abdominal pain days with regions ---
         abdominal_rows = conn.execute(f"""

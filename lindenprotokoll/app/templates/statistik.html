@@ -302,7 +302,22 @@ function switchTab(name, btn) {
 }
 
 // ==================== SHARED HELPERS ====================
-function daysAgo(n){const d=new Date();d.setDate(d.getDate()-n);return d.toISOString().slice(0,10);}
+// Use local calendar dates and only complete days: the current day is
+// intentionally excluded from every statistics interval.
+function localISODate(date=new Date()){
+  const y=date.getFullYear(), m=String(date.getMonth()+1).padStart(2,'0'), d=String(date.getDate()).padStart(2,'0');
+  return `${y}-${m}-${d}`;
+}
+function yesterdayISO(){
+  const d=new Date();
+  d.setDate(d.getDate()-1);
+  return localISODate(d);
+}
+function daysAgo(n){
+  const d=new Date();
+  d.setDate(d.getDate()-n);
+  return localISODate(d);
+}
 
 function setupCustomDateToggle(selectId, fromWrapId, toWrapId, callback) {
   const sel = document.getElementById(selectId);
@@ -315,13 +330,14 @@ function setupCustomDateToggle(selectId, fromWrapId, toWrapId, callback) {
 }
 
 function filterByPeriodAndCustom(data, dateKey, period, fromVal, toVal) {
-  let result = data;
+  const yesterday=yesterdayISO();
+  let result = data.filter(r=>r[dateKey]<=yesterday);
   if(period==='custom') {
     if(fromVal) result = result.filter(r=>r[dateKey]>=fromVal);
     if(toVal)   result = result.filter(r=>r[dateKey]<=toVal);
   } else if(period && period!=='0') {
     const n = parseInt(period, 10);
-    const cutoff = daysAgo(n <= 14 ? n - 1 : n);
+    const cutoff = daysAgo(n);
     result = result.filter(r=>r[dateKey]>=cutoff);
   }
   return result;
@@ -329,9 +345,9 @@ function filterByPeriodAndCustom(data, dateKey, period, fromVal, toVal) {
 
 // For delta calc: include one entry before cutoff so first interval has a previous value
 function filterWithOneBefore(allData, dateKey, period, fromVal, toVal) {
-  // For 'Alle' or very few data points, return all
-  if(!period || period==='0') return allData;
   const filtered = filterByPeriodAndCustom(allData, dateKey, period, fromVal, toVal);
+  // 'Alle' has no cutoff; it still excludes today and needs no extra row.
+  if(!period || period==='0') return filtered;
   if(!filtered.length) return filtered;
   const firstDate = filtered[0][dateKey];
   const idx = allData.findIndex(r=>r[dateKey]===firstDate);
@@ -442,11 +458,10 @@ function getElecDateRange(){
   const period=document.getElementById('elec-period').value;
   const from=document.getElementById('elec-from').value;
   const to=document.getElementById('elec-to').value;
-  const today=new Date();
-  const isoToday=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
-  if(period==='custom') return {from:from||(ALL_ELEC[0]?.date||isoToday),to:to||isoToday};
-  if(period&&period!=='0') { const n=parseInt(period,10); return {from:daysAgo(n<=14?n-1:n),to:isoToday}; }
-  return {from:ALL_ELEC[0]?.date||isoToday,to:ALL_ELEC[ALL_ELEC.length-1]?.date||isoToday};
+  const yesterday=yesterdayISO();
+  if(period==='custom') return {from:from||(ALL_ELEC[0]?.date||yesterday),to:to&&to<yesterday?to:yesterday};
+  if(period&&period!=='0') { const n=parseInt(period,10); return {from:daysAgo(n),to:yesterday}; }
+  return {from:ALL_ELEC[0]?.date||yesterday,to:yesterday};
 }
 function applyElecFilter(){
   const period=document.getElementById('elec-period').value;

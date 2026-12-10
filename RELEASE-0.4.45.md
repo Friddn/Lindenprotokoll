@@ -11,3 +11,4 @@
 - Fehlende und interpolierte Tage werden separat aufgelistet und gezählt.
 - Wärmepumpen-Kennzahlen verwenden nur verfügbare Werte; fehlende Tage zählen weder als Null noch im Durchschnittsnenner.
 - Gesamtverbrauchsvergleich und Durchschnitt verwenden nur Kalendertage, für die beide Reihen verfügbar sind.
+\n## Wärmepumpe: Zeitraum-Ende korrigiert\n- Der Wärmepumpen-Graph endet bei allen Intervallarten am letzten echten Tagesmesswert. Nachlaufende Tage ohne Messwert werden nicht mehr als 0 kWh dargestellt.\n
